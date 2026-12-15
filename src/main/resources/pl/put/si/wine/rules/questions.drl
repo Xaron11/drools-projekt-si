@@ -1,0 +1,290 @@
+package pl.put.si.wine.rules
+
+import java.util.Arrays;
+import java.util.Collections;
+
+rule "Pytanie: kto będzie pił"
+    when
+        not Answer( question == QuestionId.DRINKER )
+    then
+        insertLogical( new Question( QuestionId.DRINKER, SelectionKind.SINGLE,
+                Arrays.asList( Drinker.values() ) ) );
+end
+
+// --- Wine for me -----------------------------------------------------------
+
+rule "Pytanie: gdzie będę pić"
+    when
+        Answer( question == QuestionId.DRINKER, selected contains Drinker.ME )
+        not Answer( question == QuestionId.LOCATION )
+    then
+        insertLogical( new Question( QuestionId.LOCATION, SelectionKind.SINGLE,
+                Arrays.asList( Location.values() ) ) );
+end
+
+rule "Pytanie: okazja w domu"
+    when
+        Answer( question == QuestionId.LOCATION, selected contains Location.AT_HOME )
+        not Answer( question == QuestionId.HOME_OCCASION )
+    then
+        insertLogical( new Question( QuestionId.HOME_OCCASION, SelectionKind.SINGLE,
+                Arrays.asList( Occasion.DAILY_DRINKING, Occasion.AFTER_WORK, Occasion.DINNER,
+                        Occasion.COLLECTION, Occasion.SPECIAL_OCCASION ) ) );
+end
+
+rule "Pytanie: dokąd się wybieram"
+    when
+        Answer( question == QuestionId.LOCATION, selected contains Location.ON_THE_GO )
+        not Answer( question == QuestionId.PLACE )
+    then
+        insertLogical( new Question( QuestionId.PLACE, SelectionKind.SINGLE,
+                Arrays.asList( Occasion.RESTAURANT, Occasion.CAMPING,
+                        Occasion.DRINKING_IN_PUBLIC, Occasion.SPECIAL_OCCASION ) ) );
+end
+
+rule "Pytanie: jaka wyjątkowa okazja"
+    when
+        Answer( question in ( QuestionId.HOME_OCCASION, QuestionId.PLACE ),
+                selected contains Occasion.SPECIAL_OCCASION )
+        not Answer( question == QuestionId.SPECIAL_OCCASION )
+    then
+        insertLogical( new Question( QuestionId.SPECIAL_OCCASION, SelectionKind.SINGLE,
+                Arrays.asList( SpecialOccasion.values() ) ) );
+end
+
+rule "Pytanie: z kim w sylwestra"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.NEW_YEARS_EVE )
+        not Answer( question == QuestionId.COMPANY )
+    then
+        insertLogical( new Question( QuestionId.COMPANY, SelectionKind.SINGLE,
+                Arrays.asList( Company.values() ) ) );
+end
+
+rule "Pytanie: z kim na biwak"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.CAMPING )
+        not Answer( question == QuestionId.COMPANY )
+    then
+        insertLogical( new Question( QuestionId.COMPANY, SelectionKind.SINGLE,
+                Arrays.asList( Company.values() ) ) );
+end
+
+rule "Pytanie: nastrój po pracy"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.AFTER_WORK )
+        not Answer( question == QuestionId.MOOD )
+    then
+        insertLogical( new Question( QuestionId.MOOD, SelectionKind.SINGLE,
+                Arrays.asList( Mood.values() ) ) );
+end
+
+rule "Pytanie: smaki do codziennego picia"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.DAILY_DRINKING )
+        not Answer( question == QuestionId.FLAVOURS )
+    then
+        insertLogical( new Question( QuestionId.FLAVOURS, SelectionKind.MULTIPLE,
+                Arrays.asList( Flavour.values() ) ) );
+end
+
+rule "Pytanie: kolacja w domu - do czego wino"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.DINNER )
+        not Answer( question == QuestionId.FOOD )
+    then
+        insertLogical( new Question( QuestionId.FOOD, SelectionKind.MULTIPLE,
+                Arrays.asList( Food.values() ) ) );
+end
+
+rule "Pytanie: znajomość win przy kolekcji lub w restauracji"
+    when
+        Answer( question in ( QuestionId.HOME_OCCASION, QuestionId.PLACE ),
+                selected contains Occasion.COLLECTION || selected contains Occasion.RESTAURANT )
+        not Answer( question == QuestionId.EXPERTISE )
+    then
+        insertLogical( new Question( QuestionId.EXPERTISE, SelectionKind.SINGLE,
+                Arrays.asList( Expertise.values() ) ) );
+end
+
+rule "Pytanie: Stary czy Nowy Świat do kolekcji"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.COLLECTION )
+        Answer( question == QuestionId.EXPERTISE, selected not contains Expertise.NONE )
+        not Answer( question == QuestionId.WINE_WORLD )
+    then
+        insertLogical( new Question( QuestionId.WINE_WORLD, SelectionKind.SINGLE,
+                Arrays.asList( WineWorld.values() ) ) );
+end
+
+rule "Pytanie: restauracja - do czego wino"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.RESTAURANT )
+        Answer( question == QuestionId.EXPERTISE, selected contains Expertise.SOME )
+        not Answer( question == QuestionId.FOOD )
+    then
+        insertLogical( new Question( QuestionId.FOOD, SelectionKind.MULTIPLE,
+                Arrays.asList( Food.RED_MEAT, Food.POULTRY, Food.FISH, Food.PASTA_OR_PIZZA,
+                        Food.CHEESE, Food.DESSERT ) ) );
+end
+
+// --- Wine for someone else -------------------------------------------------
+
+rule "Pytanie: okazja z innymi"
+    when
+        Answer( question == QuestionId.DRINKER, selected contains Drinker.SOMEONE_ELSE )
+        not Answer( question == QuestionId.GUEST_OCCASION )
+    then
+        insertLogical( new Question( QuestionId.GUEST_OCCASION, SelectionKind.SINGLE,
+                Arrays.asList( GuestOccasion.values() ) ) );
+end
+
+rule "Pytanie: kto gotuje na kolacji u znajomych"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.DINNER_PARTY )
+        not Answer( question == QuestionId.COOK )
+    then
+        insertLogical( new Question( QuestionId.COOK, SelectionKind.SINGLE,
+                Arrays.asList( Cook.values() ) ) );
+end
+
+rule "Pytanie: gotuję u znajomych - do czego wino"
+    when
+        Answer( question == QuestionId.COOK, selected contains Cook.ME )
+        not Answer( question == QuestionId.FOOD )
+    then
+        insertLogical( new Question( QuestionId.FOOD, SelectionKind.MULTIPLE,
+                Arrays.asList( Food.RED_MEAT, Food.POULTRY, Food.FISH, Food.PASTA_OR_PIZZA,
+                        Food.CHEESE, Food.DESSERT ) ) );
+end
+
+rule "Pytanie: jak dobrze znam obdarowanego"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION,
+                selected contains GuestOccasion.GIFT || selected contains GuestOccasion.GET_TOGETHER )
+        not Answer( question == QuestionId.RELATION )
+    then
+        insertLogical( new Question( QuestionId.RELATION, SelectionKind.SINGLE,
+                Arrays.asList( Relation.values() ) ) );
+end
+
+rule "Pytanie: czy to miłośnik wina"
+    when
+        Answer( question == QuestionId.RELATION, selected not contains Relation.BARELY_KNOWN )
+        not Answer( question == QuestionId.WINE_LOVER )
+    then
+        insertLogical( new Question( QuestionId.WINE_LOVER, SelectionKind.SINGLE,
+                Arrays.asList( YesNo.values() ) ) );
+end
+
+rule "Pytanie: smaki przyjaciela miłośnika wina"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.GIFT )
+        Answer( question == QuestionId.RELATION, selected contains Relation.FRIEND )
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.YES )
+        not Answer( question == QuestionId.FLAVOURS )
+    then
+        insertLogical( new Question( QuestionId.FLAVOURS, SelectionKind.MULTIPLE,
+                Arrays.asList( Flavour.values() ) ) );
+end
+
+// --- Shared ----------------------------------------------------------------
+
+rule "Pytanie: budżet na wino do jedzenia"
+    when
+        Answer( question == QuestionId.FOOD, selected not contains Food.MICROWAVE_MEAL )
+        not Answer( question == QuestionId.BUDGET )
+    then
+        // price of one bottle in PLN: 10..500, step 10, default 50
+        insertLogical( new NumericQuestion( QuestionId.BUDGET, SelectionKind.NUMBER,
+                Collections.emptyList(), 10, 500, 10, 50 ) );
+end
+
+rule "Pytanie: ile osób na imprezie"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION,
+                selected contains GuestOccasion.DINNER_PARTY || selected contains GuestOccasion.BEACH_BBQ
+                || selected contains GuestOccasion.BACHELOR_PARTY || selected contains GuestOccasion.GET_TOGETHER )
+        not Answer( question == QuestionId.PEOPLE )
+    then
+        insertLogical( new NumericQuestion( QuestionId.PEOPLE, SelectionKind.NUMBER,
+                Collections.emptyList(), 2, 50, 1, 4 ) );
+end
+
+rule "Pytanie: ile osób ze znajomymi"
+    when
+        Answer( question == QuestionId.COMPANY, selected contains Company.WITH_FRIENDS )
+        not Answer( question == QuestionId.PEOPLE )
+    then
+        insertLogical( new NumericQuestion( QuestionId.PEOPLE, SelectionKind.NUMBER,
+                Collections.emptyList(), 2, 50, 1, 4 ) );
+end
+
+rule "Pytanie: studenci w plenerze"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.DRINKING_IN_PUBLIC )
+        not Answer( question == QuestionId.STUDENT )
+    then
+        insertLogical( new Question( QuestionId.STUDENT, SelectionKind.SINGLE,
+                Arrays.asList( YesNo.values() ) ) );
+end
+
+rule "Pytanie: studenci na biwaku"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.CAMPING )
+        Answer( question == QuestionId.COMPANY )
+        not Answer( question == QuestionId.STUDENT )
+    then
+        insertLogical( new Question( QuestionId.STUDENT, SelectionKind.SINGLE,
+                Arrays.asList( YesNo.values() ) ) );
+end
+
+rule "Pytanie: studenci na imprezie po pracy"
+    when
+        Answer( question == QuestionId.MOOD, selected contains Mood.PARTY )
+        not Answer( question == QuestionId.STUDENT )
+    then
+        insertLogical( new Question( QuestionId.STUDENT, SelectionKind.SINGLE,
+                Arrays.asList( YesNo.values() ) ) );
+end
+
+rule "Pytanie: studenci na wieczorze kawalerskim"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.BACHELOR_PARTY )
+        NumericAnswer( question == QuestionId.PEOPLE )
+        not Answer( question == QuestionId.STUDENT )
+    then
+        insertLogical( new Question( QuestionId.STUDENT, SelectionKind.SINGLE,
+                Arrays.asList( YesNo.values() ) ) );
+end
+
+// Colour matters where the situation leaves several kinds of wine open
+rule "Pytanie: jakie wina po pracy"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.AFTER_WORK )
+        not Answer( question == QuestionId.WINE_COLOURS )
+    then
+        insertLogical( new Question( QuestionId.WINE_COLOURS, SelectionKind.MULTIPLE,
+                Arrays.asList( WineColour.values() ) ) );
+end
+
+rule "Pytanie: jakie wina na spotkaniu miłośników wina"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.GET_TOGETHER )
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.YES )
+        not Answer( question == QuestionId.WINE_COLOURS )
+    then
+        insertLogical( new Question( QuestionId.WINE_COLOURS, SelectionKind.MULTIPLE,
+                Arrays.asList( WineColour.values() ) ) );
+end
+
+rule "Pytanie: jakie wina lubi najbliższa osoba"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.GIFT )
+        Answer( question == QuestionId.RELATION, selected contains Relation.CLOSEST_PERSON )
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.YES )
+        not Answer( question == QuestionId.WINE_COLOURS )
+    then
+        insertLogical( new Question( QuestionId.WINE_COLOURS, SelectionKind.MULTIPLE,
+                Arrays.asList( WineColour.values() ) ) );
+end

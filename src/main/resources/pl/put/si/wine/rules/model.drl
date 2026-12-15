@@ -1,0 +1,130 @@
+package pl.put.si.wine.rules
+
+declare enum QuestionId
+    DRINKER, LOCATION, HOME_OCCASION, PLACE, SPECIAL_OCCASION, COMPANY, MOOD,
+    FOOD, FLAVOURS, BUDGET, EXPERTISE, WINE_WORLD, GUEST_OCCASION, COOK,
+    RELATION, WINE_LOVER, PEOPLE, WINE_COLOURS, STUDENT;
+end
+
+declare enum SelectionKind
+    SINGLE, MULTIPLE, NUMBER;
+end
+
+declare enum Drinker
+    ME, SOMEONE_ELSE;
+end
+
+declare enum Location
+    AT_HOME, ON_THE_GO;
+end
+
+declare enum Occasion
+    DAILY_DRINKING, AFTER_WORK, DINNER, COLLECTION, RESTAURANT, CAMPING,
+    DRINKING_IN_PUBLIC, SPECIAL_OCCASION;
+end
+
+declare enum SpecialOccasion
+    FIRST_ANNIVERSARY, ANNIVERSARY, ELOPING, BIRTHDAY, BLIND_DATE, NEW_YEARS_EVE;
+end
+
+declare enum Company
+    ALONE, WITH_PARTNER, WITH_FRIENDS;
+end
+
+declare enum Mood
+    RELAX, PARTY, FEEL_FANCY;
+end
+
+declare enum Food
+    RED_MEAT, POULTRY, FISH, PASTA_OR_PIZZA, CHEESE, DESSERT, MICROWAVE_MEAL;
+end
+
+declare enum Flavour
+    FRUITY, EARTHY, SWEET, BUTTERY, BOLD_AND_SPICY, CRISP, BUBBLY;
+end
+
+declare enum Expertise
+    NONE, SOME, CONNOISSEUR;
+end
+
+declare enum WineWorld
+    OLD_WORLD, NEW_WORLD;
+end
+
+declare enum GuestOccasion
+    DINNER_PARTY, BEACH_BBQ, ART_OPENING, BACHELOR_PARTY, GIFT, GET_TOGETHER;
+end
+
+declare enum Cook
+    HOST, ME;
+end
+
+declare enum Relation
+    CLOSEST_PERSON, FRIEND, BARELY_KNOWN;
+end
+
+declare enum YesNo
+    YES, NO;
+end
+
+declare enum WineColour
+    RED, WHITE, ROSE, SPARKLING;
+end
+
+declare enum Wine
+    PINOT_NOIR, CALIFORNIA_PINOT_NOIR, MERLOT, RIESLING_OR_CHENIN_BLANC,
+    ZINFANDEL_OR_SHIRAZ, SANGIOVESE_OR_GRENACHE, SPANISH_CAVA, SINGLE_SERVE_BOX_WINE,
+    ARGENTINIAN_MALBEC, BOX_WINE_3L, SAUVIGNON_BLANC, COTES_DU_RHONE,
+    CULT_CALIFORNIA_WINE, CHINON_OR_BOURGUEIL, BUTTERY_CHARDONNAY,
+    BORDEAUX_OR_BURGUNDY, CALIFORNIA_CABERNET, RED_BLEND_BIG_BOTTLE,
+    CHEAP_TABLE_WINE, SAFE_BOTTLE, PROVENCE_ROSE, CHAMPAGNE, SHOGUN;
+end
+
+// --- Dialogue state shared with the GUI -----------------------------------
+
+// A question the user should answer now (inserted logically by question rules)
+declare Question
+    id      : QuestionId
+    kind    : SelectionKind
+    options : java.util.List   // values of one of the enums above
+end
+
+declare NumericQuestion extends Question
+    min     : int
+    max     : int
+    step    : int
+    initial : int
+end
+
+// The user's answer, inserted by the GUI
+declare Answer
+    question : QuestionId
+    selected : java.util.List
+end
+
+// Answer to a NumericQuestion
+declare NumericAnswer extends Answer
+    value : int
+end
+
+declare Candidate
+    wine   : Wine
+    reason : String
+end
+
+// Colour of a candidate wine, derived by the colour rules
+declare CandidateColour
+    wine   : Wine
+    colour : WineColour
+end
+
+// Conclusion - reason is the name of the rule that derived it
+declare Recommendation
+    wine   : Wine
+    reason : String
+end
+
+// How many 0.75 l bottles to buy for the number of people drinking
+declare Quantity
+    bottles : int
+end

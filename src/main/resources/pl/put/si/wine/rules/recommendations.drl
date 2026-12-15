@@ -1,0 +1,443 @@
+package pl.put.si.wine.rules
+
+// --- From candidates to recommendations -----------------------------------
+
+rule "Bez preferencji koloru"
+    when
+        Candidate( $wine : wine, $reason : reason )
+        not Answer( question == QuestionId.WINE_COLOURS )
+    then
+        insertLogical( new Recommendation( $wine, $reason ) );
+end
+
+rule "Wino w kolorze, który lubisz"
+    when
+        Candidate( $wine : wine, $reason : reason )
+        Answer( question == QuestionId.WINE_COLOURS, $colours : selected )
+        exists CandidateColour( wine == $wine, colour memberOf $colours )
+    then
+        insertLogical( new Recommendation( $wine, $reason ) );
+end
+
+rule "Brak wina w wybranym kolorze - inne propozycje"
+    when
+        Answer( question == QuestionId.WINE_COLOURS, $colours : selected )
+        not CandidateColour( colour memberOf $colours )
+        Candidate( $wine : wine, $reason : reason )
+    then
+        insertLogical( new Recommendation( $wine, $reason + "; " + drools.getRule().getName() ) );
+end
+
+// --- Colours of wines --------------------------------------------------------
+
+rule "Wina czerwone"
+    when
+        Candidate( $wine : wine in (
+                Wine.PINOT_NOIR,
+                Wine.CALIFORNIA_PINOT_NOIR,
+                Wine.MERLOT,
+                Wine.ZINFANDEL_OR_SHIRAZ,
+                Wine.SANGIOVESE_OR_GRENACHE,
+                Wine.SINGLE_SERVE_BOX_WINE,
+                Wine.ARGENTINIAN_MALBEC,
+                Wine.BOX_WINE_3L,
+                Wine.COTES_DU_RHONE,
+                Wine.CULT_CALIFORNIA_WINE,
+                Wine.CHINON_OR_BOURGUEIL,
+                Wine.BORDEAUX_OR_BURGUNDY,
+                Wine.CALIFORNIA_CABERNET,
+                Wine.RED_BLEND_BIG_BOTTLE,
+                Wine.CHEAP_TABLE_WINE,
+                Wine.SAFE_BOTTLE,
+                Wine.SHOGUN ) )
+    then
+        insertLogical( new CandidateColour( $wine, WineColour.RED ) );
+end
+
+rule "Wina białe"
+    when
+        Candidate( $wine : wine in (
+                Wine.RIESLING_OR_CHENIN_BLANC,
+                Wine.SAUVIGNON_BLANC,
+                Wine.BUTTERY_CHARDONNAY ) )
+    then
+        insertLogical( new CandidateColour( $wine, WineColour.WHITE ) );
+end
+
+rule "Wina różowe"
+    when
+        Candidate( $wine : wine in (
+                Wine.PROVENCE_ROSE ) )
+    then
+        insertLogical( new CandidateColour( $wine, WineColour.ROSE ) );
+end
+
+rule "Wina musujące"
+    when
+        Candidate( $wine : wine in (
+                Wine.SPANISH_CAVA,
+                Wine.CHAMPAGNE ) )
+    then
+        insertLogical( new CandidateColour( $wine, WineColour.SPARKLING ) );
+end
+
+// --- Quantity ----------------------------------------------------------------
+
+// About 2 glasses per person, 5 glasses per 0.75 l bottle, rounded up
+rule "Ilość wina dla liczby osób"
+    when
+        NumericAnswer( question == QuestionId.PEOPLE, $people : value )
+    then
+        insertLogical( new Quantity( ( 2 * $people + 4 ) / 5 ) );
+end
+
+// --- Preferred flavours (asked for daily drinking and gifts for wine lovers) -
+
+rule "Lubisz owocowe wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.FRUITY )
+    then
+        insertLogical( new Candidate( Wine.ARGENTINIAN_MALBEC, drools.getRule().getName() ) );
+end
+
+rule "Lubisz ziemiste wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.EARTHY )
+    then
+        insertLogical( new Candidate( Wine.CHINON_OR_BOURGUEIL, drools.getRule().getName() ) );
+end
+
+rule "Lubisz maślane wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.BUTTERY )
+    then
+        insertLogical( new Candidate( Wine.BUTTERY_CHARDONNAY, drools.getRule().getName() ) );
+end
+
+rule "Lubisz mocne i korzenne wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.BOLD_AND_SPICY )
+    then
+        insertLogical( new Candidate( Wine.ZINFANDEL_OR_SHIRAZ, drools.getRule().getName() ) );
+end
+
+rule "Lubisz słodkie wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.SWEET )
+    then
+        insertLogical( new Candidate( Wine.RIESLING_OR_CHENIN_BLANC, drools.getRule().getName() ) );
+end
+
+rule "Lubisz rześkie wina"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.CRISP )
+    then
+        insertLogical( new Candidate( Wine.SAUVIGNON_BLANC, drools.getRule().getName() ) );
+end
+
+rule "Lubisz wina musujące"
+    when
+        Answer( question == QuestionId.FLAVOURS, selected contains Flavour.BUBBLY )
+    then
+        insertLogical( new Candidate( Wine.SPANISH_CAVA, drools.getRule().getName() ) );
+end
+
+// --- Wine for me: at home --------------------------------------------------
+
+rule "Po pracy, chcesz odpocząć"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.AFTER_WORK )
+        Answer( question == QuestionId.MOOD, selected contains Mood.RELAX )
+    then
+        String reason = drools.getRule().getName();
+        insertLogical( new Candidate( Wine.PINOT_NOIR, reason ) );
+        insertLogical( new Candidate( Wine.PROVENCE_ROSE, reason ) );
+        insertLogical( new Candidate( Wine.RIESLING_OR_CHENIN_BLANC, reason ) );
+end
+
+rule "Po pracy, chcesz poimprezować"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.AFTER_WORK )
+        Answer( question == QuestionId.MOOD, selected contains Mood.PARTY )
+    then
+        String reason = drools.getRule().getName();
+        insertLogical( new Candidate( Wine.ZINFANDEL_OR_SHIRAZ, reason ) );
+        insertLogical( new Candidate( Wine.SPANISH_CAVA, reason ) );
+end
+
+rule "Po pracy, chcesz poczuć się elegancko"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.AFTER_WORK )
+        Answer( question == QuestionId.MOOD, selected contains Mood.FEEL_FANCY )
+    then
+        String reason = drools.getRule().getName();
+        insertLogical( new Candidate( Wine.SANGIOVESE_OR_GRENACHE, reason ) );
+        insertLogical( new Candidate( Wine.BUTTERY_CHARDONNAY, reason ) );
+        insertLogical( new Candidate( Wine.CHAMPAGNE, reason ) );
+end
+
+rule "Kolacja z mikrofali"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.MICROWAVE_MEAL )
+    then
+        insertLogical( new Candidate( Wine.BOX_WINE_3L, drools.getRule().getName() ) );
+end
+
+// --- Wine to food (home dinner, restaurant, cooking at a dinner party) -----
+
+rule "Do jedzenia, budżet poniżej 30 zł"
+    when
+        Answer( question == QuestionId.FOOD )
+        NumericAnswer( question == QuestionId.BUDGET, value < 30 )
+    then
+        insertLogical( new Candidate( Wine.BOX_WINE_3L, drools.getRule().getName() ) );
+end
+
+rule "Do czerwonego mięsa, budżet 30-119 zł"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.RED_MEAT )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30, value < 120 )
+    then
+        insertLogical( new Candidate( Wine.CALIFORNIA_CABERNET, drools.getRule().getName() ) );
+end
+
+rule "Do czerwonego mięsa, budżet od 120 zł"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.RED_MEAT )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 120 )
+    then
+        insertLogical( new Candidate( Wine.BORDEAUX_OR_BURGUNDY, drools.getRule().getName() ) );
+end
+
+rule "Do drobiu"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.POULTRY )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30 )
+    then
+        insertLogical( new Candidate( Wine.BUTTERY_CHARDONNAY, drools.getRule().getName() ) );
+end
+
+rule "Do ryby"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.FISH )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30 )
+    then
+        insertLogical( new Candidate( Wine.SAUVIGNON_BLANC, drools.getRule().getName() ) );
+end
+
+rule "Do makaronu lub pizzy"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.PASTA_OR_PIZZA )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30 )
+    then
+        insertLogical( new Candidate( Wine.SANGIOVESE_OR_GRENACHE, drools.getRule().getName() ) );
+end
+
+rule "Do serów"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.CHEESE )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30 )
+    then
+        insertLogical( new Candidate( Wine.CHINON_OR_BOURGUEIL, drools.getRule().getName() ) );
+end
+
+rule "Do deseru"
+    when
+        Answer( question == QuestionId.FOOD, selected contains Food.DESSERT )
+        NumericAnswer( question == QuestionId.BUDGET, value >= 30 )
+    then
+        insertLogical( new Candidate( Wine.RIESLING_OR_CHENIN_BLANC, drools.getRule().getName() ) );
+end
+
+// --- Collection and restaurant ---------------------------------------------
+
+rule "Nie znasz się na winach - bezpieczny wybór z karty lub do kolekcji"
+    when
+        Answer( question in ( QuestionId.HOME_OCCASION, QuestionId.PLACE ),
+                selected contains Occasion.COLLECTION || selected contains Occasion.RESTAURANT )
+        Answer( question == QuestionId.EXPERTISE, selected contains Expertise.NONE )
+    then
+        insertLogical( new Candidate( Wine.COTES_DU_RHONE, drools.getRule().getName() ) );
+end
+
+rule "Do kolekcji, klasyka Starego Świata"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.COLLECTION )
+        Answer( question == QuestionId.WINE_WORLD, selected contains WineWorld.OLD_WORLD )
+    then
+        insertLogical( new Candidate( Wine.BORDEAUX_OR_BURGUNDY, drools.getRule().getName() ) );
+end
+
+rule "Do kolekcji, Nowy Świat dla średnio zaawansowanych"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.COLLECTION )
+        Answer( question == QuestionId.EXPERTISE, selected contains Expertise.SOME )
+        Answer( question == QuestionId.WINE_WORLD, selected contains WineWorld.NEW_WORLD )
+    then
+        insertLogical( new Candidate( Wine.CALIFORNIA_CABERNET, drools.getRule().getName() ) );
+end
+
+rule "Do kolekcji, Nowy Świat dla konesera"
+    when
+        Answer( question == QuestionId.HOME_OCCASION, selected contains Occasion.COLLECTION )
+        Answer( question == QuestionId.EXPERTISE, selected contains Expertise.CONNOISSEUR )
+        Answer( question == QuestionId.WINE_WORLD, selected contains WineWorld.NEW_WORLD )
+    then
+        insertLogical( new Candidate( Wine.CULT_CALIFORNIA_WINE, drools.getRule().getName() ) );
+end
+
+rule "W restauracji jako koneser"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.RESTAURANT )
+        Answer( question == QuestionId.EXPERTISE, selected contains Expertise.CONNOISSEUR )
+    then
+        insertLogical( new Candidate( Wine.CULT_CALIFORNIA_WINE, drools.getRule().getName() ) );
+end
+
+// --- Wine for me: on the go ------------------------------------------------
+
+rule "Picie w plenerze"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.DRINKING_IN_PUBLIC )
+    then
+        insertLogical( new Candidate( Wine.SINGLE_SERVE_BOX_WINE, drools.getRule().getName() ) );
+end
+
+rule "Biwak w pojedynkę"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.CAMPING )
+        Answer( question == QuestionId.COMPANY, selected contains Company.ALONE )
+    then
+        insertLogical( new Candidate( Wine.SINGLE_SERVE_BOX_WINE, drools.getRule().getName() ) );
+end
+
+rule "Biwak w towarzystwie"
+    when
+        Answer( question == QuestionId.PLACE, selected contains Occasion.CAMPING )
+        Answer( question == QuestionId.COMPANY, selected not contains Company.ALONE )
+    then
+        insertLogical( new Candidate( Wine.BOX_WINE_3L, drools.getRule().getName() ) );
+end
+
+rule "Studenci - tanio i owocowo"
+    when
+        Answer( question == QuestionId.STUDENT, selected contains YesNo.YES )
+    then
+        insertLogical( new Candidate( Wine.SHOGUN, drools.getRule().getName() ) );
+end
+
+// --- Special occasions (at home or on the go) ------------------------------
+
+rule "Pierwsza rocznica"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.FIRST_ANNIVERSARY )
+    then
+        insertLogical( new Candidate( Wine.CALIFORNIA_PINOT_NOIR, drools.getRule().getName() ) );
+end
+
+rule "Kolejna rocznica"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.ANNIVERSARY )
+    then
+        insertLogical( new Candidate( Wine.MERLOT, drools.getRule().getName() ) );
+end
+
+rule "Ucieczka i ślub"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.ELOPING )
+    then
+        insertLogical( new Candidate( Wine.SPANISH_CAVA, drools.getRule().getName() ) );
+end
+
+rule "Urodziny lub randka w ciemno - coś słodkiego"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION,
+                selected contains SpecialOccasion.BIRTHDAY || selected contains SpecialOccasion.BLIND_DATE )
+    then
+        insertLogical( new Candidate( Wine.RIESLING_OR_CHENIN_BLANC, drools.getRule().getName() ) );
+end
+
+rule "Sylwester w pojedynkę"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.NEW_YEARS_EVE )
+        Answer( question == QuestionId.COMPANY, selected contains Company.ALONE )
+    then
+        insertLogical( new Candidate( Wine.PINOT_NOIR, drools.getRule().getName() ) );
+end
+
+rule "Sylwester w towarzystwie"
+    when
+        Answer( question == QuestionId.SPECIAL_OCCASION, selected contains SpecialOccasion.NEW_YEARS_EVE )
+        Answer( question == QuestionId.COMPANY, selected not contains Company.ALONE )
+    then
+        insertLogical( new Candidate( Wine.SPANISH_CAVA, drools.getRule().getName() ) );
+end
+
+// --- Wine for someone else -------------------------------------------------
+
+rule "Kolacja u znajomych, gotuje gospodarz"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.DINNER_PARTY )
+        Answer( question == QuestionId.COOK, selected contains Cook.HOST )
+    then
+        insertLogical( new Candidate( Wine.RED_BLEND_BIG_BOTTLE, drools.getRule().getName() ) );
+end
+
+rule "Grill na plaży - bez szkła i korkociągu"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.BEACH_BBQ )
+    then
+        insertLogical( new Candidate( Wine.SINGLE_SERVE_BOX_WINE, drools.getRule().getName() ) );
+end
+
+rule "Wernisaż - i tak nikt nie skupia się na winie"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.ART_OPENING )
+    then
+        insertLogical( new Candidate( Wine.CHEAP_TABLE_WINE, drools.getRule().getName() ) );
+end
+
+rule "Wieczór kawalerski lub panieński"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.BACHELOR_PARTY )
+    then
+        insertLogical( new Candidate( Wine.ZINFANDEL_OR_SHIRAZ, drools.getRule().getName() ) );
+end
+
+rule "Ledwo znasz tę osobę"
+    when
+        Answer( question == QuestionId.RELATION, selected contains Relation.BARELY_KNOWN )
+    then
+        insertLogical( new Candidate( Wine.SAFE_BOTTLE, drools.getRule().getName() ) );
+end
+
+rule "Ta osoba nie przepada za winem"
+    when
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.NO )
+    then
+        insertLogical( new Candidate( Wine.SAFE_BOTTLE, drools.getRule().getName() ) );
+end
+
+rule "Prezent dla najbliższej osoby, która kocha wino"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.GIFT )
+        Answer( question == QuestionId.RELATION, selected contains Relation.CLOSEST_PERSON )
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.YES )
+    then
+        String reason = drools.getRule().getName();
+        insertLogical( new Candidate( Wine.CALIFORNIA_PINOT_NOIR, reason ) );
+        insertLogical( new Candidate( Wine.BUTTERY_CHARDONNAY, reason ) );
+        insertLogical( new Candidate( Wine.CHAMPAGNE, reason ) );
+end
+
+rule "Spotkanie z miłośnikami wina"
+    when
+        Answer( question == QuestionId.GUEST_OCCASION, selected contains GuestOccasion.GET_TOGETHER )
+        Answer( question == QuestionId.WINE_LOVER, selected contains YesNo.YES )
+    then
+        String reason = drools.getRule().getName();
+        insertLogical( new Candidate( Wine.PINOT_NOIR, reason ) );
+        insertLogical( new Candidate( Wine.SAUVIGNON_BLANC, reason ) );
+        insertLogical( new Candidate( Wine.PROVENCE_ROSE, reason ) );
+        insertLogical( new Candidate( Wine.SPANISH_CAVA, reason ) );
+end

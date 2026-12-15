@@ -1,0 +1,70 @@
+.root {
+    -wine: #7b1e3a;
+    -wine-light: #f6eef1;
+    -fx-font-size: 14px;
+    -fx-background-color: white;
+}
+
+.header {
+    -fx-background-color: -wine;
+    -fx-padding: 18 24 18 24;
+}
+
+.title {
+    -fx-text-fill: white;
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.subtitle {
+    -fx-text-fill: #f0d8df;
+}
+
+.content {
+    -fx-padding: 20 24 8 24;
+}
+
+.scroll, .scroll > .viewport {
+    -fx-background-color: transparent;
+    -fx-background: white;
+}
+
+.question {
+    -fx-font-size: 18px;
+    -fx-font-weight: bold;
+}
+
+.hint {
+    -fx-text-fill: #6b6b6b;
+    -fx-font-size: 12px;
+}
+
+.options {
+    -fx-padding: 12 0 0 4;
+}
+
+.section {
+    -fx-font-weight: bold;
+    -fx-padding: 12 0 0 0;
+}
+
+.card {
+    -fx-background-color: -wine-light;
+    -fx-background-radius: 6;
+    -fx-padding: 12 14 12 14;
+}
+
+.wine {
+    -fx-text-fill: -wine;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+}
+
+.footer {
+    -fx-padding: 12 24 16 24;
+    -fx-border-color: #e5e5e5 transparent transparent transparent;
+}
+
+.button:default {
+    -fx-base: -wine;
+}
